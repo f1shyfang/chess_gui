@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Chessboard from './components/Chessboard';
 import Analysis from './components/Analysis';
 import GameViewer from './components/GameViewer';
-import '../styles/App.css';
+import './styles/App.css';
 
 type View = 'board' | 'games';
 
