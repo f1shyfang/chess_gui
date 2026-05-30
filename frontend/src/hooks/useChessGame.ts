@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback } from 'react';
-import { Chess } from 'chess.js';
+import { Chess, Square } from 'chess.js';
 
 export type GameStatus = 'playing' | 'checkmate' | 'draw';
 
@@ -70,7 +70,7 @@ export function useChessGame(): UseChessGame {
   );
 
   const legalMoves = useCallback((square: string): string[] => {
-    const dests = ref.current.moves({ square, verbose: true }).map((m: any) => m.to);
+    const dests = ref.current.moves({ square: square as Square, verbose: true }).map((m: any) => m.to);
     return [...new Set(dests)];
   }, []);
 
