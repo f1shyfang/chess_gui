@@ -1,0 +1,193 @@
+/* Setup screen */
+.play-setup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.setup-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.setup-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.setup-section { display: flex; flex-direction: column; gap: 8px; }
+
+.setup-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.color-picker { display: flex; gap: 8px; }
+
+.color-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 20px;
+  transition: all 0.15s;
+}
+
+.color-btn span { font-size: 10px; }
+.color-btn.selected { border-color: var(--accent); background: var(--bg-primary); }
+.color-btn:hover { border-color: var(--accent); }
+
+.depth-hints {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.setup-section input[type="range"] { width: 100%; }
+
+.time-presets { display: flex; gap: 6px; }
+
+.preset-btn {
+  flex: 1;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.preset-btn.selected { background: var(--accent); color: white; border-color: var(--accent); }
+
+.start-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+}
+
+.start-btn:hover { background: var(--accent-hover); }
+
+/* Active game */
+.play-active {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.play-board-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.play-board-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.play-player {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.play-player.active-turn { color: var(--text-primary); }
+
+.clock {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.clock-active { background: var(--accent); color: white; border-color: var(--accent); }
+
+.game-over-banner {
+  background: var(--accent);
+  color: white;
+  border-radius: 6px;
+  padding: 8px 24px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.play-sidebar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.play-moves {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.play-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.play-actions button {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+}
+
+.play-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+.play-actions button:not(:disabled):hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+.resign-btn { color: var(--text-muted); }
+.new-game-btn { color: #e74c3c; border-color: rgba(231,76,60,0.3); }
+.new-game-btn:hover { background: #e74c3c !important; color: white !important; border-color: #e74c3c !important; }
