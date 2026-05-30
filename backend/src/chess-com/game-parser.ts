@@ -33,30 +33,26 @@ export function parseGamePGN(pgn: string): ParsedGame {
   const moves: string[] = [];
   const positions: string[] = [chess.fen()];
 
-  // Parse moves from move text
-  const moveRegex = /(\d+)\.\s*(\S+)\s*(?:\.{3}\s*(\S+))?/g;
-  while ((match = moveRegex.exec(moveText)) !== null) {
-    const whiteMove = match[2];
-    const blackMove = match[3];
+  // Parse moves from move text - remove move numbers and game result
+  const cleanMoveText = moveText
+    .replace(/\d+\./g, ' ') // Remove move numbers
+    .replace(/[0-1]\/[0-1]-[0-1]\/[0-1]/g, '') // Remove result like 1/2-1/2
+    .replace(/\*/g, '') // Remove * marker
+    .trim();
 
-    if (whiteMove && whiteMove !== '*') {
-      try {
-        chess.move(whiteMove);
-        moves.push(whiteMove);
-        positions.push(chess.fen());
-      } catch (e) {
-        console.warn(`Invalid white move: ${whiteMove}`);
-      }
-    }
+  // Extract all move tokens
+  const moveTokens = cleanMoveText
+    .split(/\s+/)
+    .filter(token => token && !token.startsWith('['));
 
-    if (blackMove && blackMove !== '*') {
-      try {
-        chess.move(blackMove);
-        moves.push(blackMove);
-        positions.push(chess.fen());
-      } catch (e) {
-        console.warn(`Invalid black move: ${blackMove}`);
-      }
+  // Play each move
+  for (const moveToken of moveTokens) {
+    try {
+      chess.move(moveToken);
+      moves.push(moveToken);
+      positions.push(chess.fen());
+    } catch (e) {
+      // Skip invalid moves silently
     }
   }
 
