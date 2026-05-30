@@ -27,7 +27,9 @@ export const App: React.FC = () => {
         setSelectedSquare(null);
         setLegalSquares([]);
       } else if (legalSquares.includes(sq)) {
-        game.move(selectedSquare, sq);
+        const toRank = sq[1];
+        const promotion = toRank === '8' || toRank === '1' ? 'q' : undefined;
+        game.move(selectedSquare, sq, promotion);
         setLastMove({ from: selectedSquare, to: sq });
         setSelectedSquare(null);
         setLegalSquares([]);
