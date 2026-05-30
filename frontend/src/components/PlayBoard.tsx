@@ -40,6 +40,7 @@ export const PlayBoard: React.FC = () => {
   const engineDepthRef = useRef(engineDepth);
   const timePresetRef = useRef(timePreset);
   const playerColorRef = useRef(playerColor);
+  const engineThinkingRef = useRef(false);
 
   useEffect(() => { engineDepthRef.current = engineDepth; }, [engineDepth]);
   useEffect(() => { timePresetRef.current = timePreset; }, [timePreset]);
@@ -64,6 +65,7 @@ export const PlayBoard: React.FC = () => {
 
   const triggerEngineMove = useCallback(async (fen: string, depth: number, engineColor: 'w' | 'b') => {
     setEngineThinking(true);
+    engineThinkingRef.current = true;
     stopClock();
     try {
       const result = await api.analyzePosition(fen, depth);
@@ -80,6 +82,7 @@ export const PlayBoard: React.FC = () => {
       }
     } catch { /* engine error */ } finally {
       setEngineThinking(false);
+      engineThinkingRef.current = false;
     }
   }, [game, stopClock]);
 
@@ -137,7 +140,7 @@ export const PlayBoard: React.FC = () => {
     if (phase !== 'playing') return;
     if (game.status !== 'playing') { stopClock(); return; }
     const engineColor: 'w' | 'b' = playerColorRef.current === 'w' ? 'b' : 'w';
-    if (game.turn === engineColor && !engineThinking) {
+    if (game.turn === engineColor && !engineThinkingRef.current) {
       triggerEngineMove(game.fen, engineDepthRef.current, engineColor);
     } else if (game.turn === playerColorRef.current) {
       const secs = parseTime(timePresetRef.current);
@@ -222,7 +225,7 @@ export const PlayBoard: React.FC = () => {
   return (
     <div className="play-active">
       <div className="play-board-area">
-        <div className={`play-player ${game.turn !== playerColor ? 'active-turn' : ''}`}>
+        <div className={`play-player ${game.turn !== playerColor && game.status === 'playing' ? 'active-turn' : ''}`}>
           <span>{engineLabel}</span>
           <span className={`clock ${game.turn !== playerColor ? 'clock-active' : ''}`}>
             {formatTime(playerColor === 'w' ? blackTime : whiteTime)}
