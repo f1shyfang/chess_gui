@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import api from '../services/api';
 import Chessboard from './Chessboard';
-import '../../styles/GameViewer.css';
+import '../styles/GameViewer.css';
 
 interface Game {
   url: string;
