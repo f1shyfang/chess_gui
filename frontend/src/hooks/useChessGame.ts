@@ -70,7 +70,8 @@ export function useChessGame(): UseChessGame {
   );
 
   const legalMoves = useCallback((square: string): string[] => {
-    return ref.current.moves({ square, verbose: true }).map((m: any) => m.to);
+    const dests = ref.current.moves({ square, verbose: true }).map((m: any) => m.to);
+    return [...new Set(dests)];
   }, []);
 
   const move = useCallback((from: string, to: string, promotion?: string): string | false => {

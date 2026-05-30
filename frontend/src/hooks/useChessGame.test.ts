@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { useChessGame, uciToSan } from './useChessGame';
+import { useChessGame, uciToSan, uciPvToSan } from './useChessGame';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -110,5 +110,17 @@ describe('uciToSan', () => {
 
   test('returns null for invalid uci string', () => {
     expect(uciToSan('xyz', START_FEN)).toBeNull();
+  });
+});
+
+describe('uciPvToSan', () => {
+  test('converts a multi-move PV', () => {
+    const result = uciPvToSan(['e2e4', 'e7e5', 'g1f3'], START_FEN);
+    expect(result).toEqual(['e4', 'e5', 'Nf3']);
+  });
+
+  test('stops at first illegal move', () => {
+    const result = uciPvToSan(['e2e4', 'e2e4'], START_FEN);
+    expect(result).toEqual(['e4']);
   });
 });
