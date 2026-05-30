@@ -1,0 +1,44 @@
+.move-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-content: flex-start;
+  overflow-y: auto;
+  max-height: 300px;
+  padding: 4px;
+}
+
+.move-pair {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.move-number {
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 0 2px;
+  min-width: 20px;
+}
+
+.move-token {
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  cursor: pointer;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  transition: background 0.1s;
+}
+
+.move-token:hover {
+  background: var(--accent);
+  color: white;
+}
+
+.move-token.current {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
