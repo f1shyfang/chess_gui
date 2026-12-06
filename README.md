@@ -1,172 +1,106 @@
-# Chess GUI - UCI Engine with Web Interface
+# Sturgeon
 
-A full-stack chess application featuring a C++ UCI engine, Express.js backend, and React frontend with Chess.com integration.
+> Move a piece. Watch your own engine answer.
 
-## 🎯 Features
+A chess GUI for a C++ UCI engine you compile yourself. Click-to-move board with live evaluation, replay of any Chess.com player's recent games, and a clocked Play vs Engine mode. React 18 on the front end, Express and TypeScript on the back end, chess.js as the single source of truth for game state.
 
-### Engine
-- **High-Performance C++ Engine** (50KB binary)
-- Bitboard-based move generation
-- Alpha-beta negamax search with quiescence
-- UCI protocol support
-- 33.9k+ moves/second performance
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Node](https://img.shields.io/badge/Node-18%2B-5FA04E?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Engine](https://img.shields.io/badge/Engine-C%2B%2B%20UCI-00599C?style=flat-square&logo=cplusplus&logoColor=white)](http://wbec-ridderkerk.nl/html/UCIProtocol.html)
+[![Tests](https://img.shields.io/badge/Tests-72_in_12_files-brightgreen?style=flat-square)](#testing)
 
-### Backend (Express.js)
-- RESTful API for engine analysis
-- Chess.com API integration with caching
-- PGN game parser
-- Real-time position analysis
-- Type-safe TypeScript implementation
+---
 
-### Frontend (React)
-- Interactive chessboard component
-- Real-time engine analysis display
-- Chess.com game viewer
-- Move replay controls
-- FEN position input
-- Beautiful responsive UI
+## Demo & Visual Preview
 
-## 🚀 Quick Start
+<p align="center">
+  <!-- Drop the recording at docs/assets/demo.gif and this renders. -->
+  <img src="docs/assets/demo.gif" alt="Screen recording of the three tabs: Board with live engine evaluation, Games replaying a Chess.com game, and Play vs Engine with clocks" width="100%">
+  <br>
+  <sub><b>Board tab: drag-free click-to-move, arrows to step through the eval, engine depth from the sidebar. Games tab: paste a Chess.com username and replay. Play tab: pick a color, a clock, and a depth, then get beaten by your own binary.</b></sub>
+</p>
+
+---
+
+## The vision
+
+Most browser chess apps either hide the engine behind a paid API or ask you to install Stockfish, a GUI, and three config files before you can see a score. And when you do get a board, the interesting part (what the engine thinks, move by move) is buried in a terminal.
+
+Sturgeon keeps the engine local and puts the analysis on screen:
+
+1. **Local engine, no service fees.** The backend spawns your UCI binary once, keeps it warm, and answers `POST /api/analysis` in one round trip. Depth is a slider, not a rebuild.
+2. **Analysis you can walk through.** Every move gets a centipawn score and a principal variation, and the `EvalBar` and `MoveList` stay in sync as you arrow through the game. No re-running anything.
+3. **A board that is actually playable.** Click a piece to see legal squares, promote by moving to the last rank, take back a pair of half-moves, and play with increment clocks against the engine at whatever strength you can stand.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Client ["Browser (React 18, CRA)"]
+        UI["App.tsx: Board / Games / Play tabs"]
+        HOOK["useChessGame: chess.js state, legal moves, PGN and FEN loading"]
+        UI --> HOOK
+    end
+
+    subgraph Core ["Backend (Express, TypeScript, port 3001)"]
+        API["routes/analysis.ts and routes/games.ts"]
+        SVC["engine-service.ts: one long-lived engine, info lines folded into a result"]
+        PARSE["chess-com/game-parser.ts: PGN to moves and FENs"]
+        API --> SVC
+        API --> PARSE
+    end
+
+    subgraph External ["Outside the repo"]
+        ENG["C++ UCI engine binary (ENGINE_PATH)"]
+        CC["api.chess.com/pub"]
+    end
+
+    HOOK -->|"POST /api/analysis {fen, depth}"| API
+    SVC -->|"position fen / go depth"| ENG
+    ENG -->|"info score pv nps / bestmove"| SVC
+    API -->|"bestmove, evaluation, pv, nps"| UI
+    API -->|"GET /api/games/:user/recent"| CC
+    CC -->|"PGN"| PARSE
+```
+
+The front end never asks the backend to validate a move. chess.js decides legality and generates FENs locally, so the board stays responsive with or without the engine. The backend answers two questions only: what does the engine score this position, and what did this player recently play.
+
+---
+
+## Quick start
 
 ### Prerequisites
+
 - Node.js 18+
-- npm or yarn
-- C++ compiler (GCC/Clang)
-- CMake 3.10+
+- A built UCI engine binary. This repo does not include one. Set `ENGINE_PATH` in `backend/.env` to point at yours (for example `/home/micha/dev/chess_solver/build/chess_engine`).
 
-### Installation
+### Backend
 
-1. **Build the Chess Engine**
 ```bash
-cd /home/micha/dev/chess_solver
-mkdir -p build
-cd build
-cmake ..
-make
-```
-
-2. **Install Backend**
-```bash
-cd /home/micha/dev/chess_gui/backend
+cd backend
 npm install
-npm run build
+npm run dev          # ts-node, listens on 3001
 ```
 
-3. **Install Frontend**
+On startup it spawns the engine, sends `uci`, and waits for `uciok`. If the binary is missing or not executable the server exits with a logged error instead of serving a half-dead API.
+
+### Frontend
+
 ```bash
-cd /home/micha/dev/chess_gui/frontend
+cd frontend
 npm install
-```
-
-### Running the Application
-
-**Terminal 1 - Start Backend**
-```bash
-cd /home/micha/dev/chess_gui/backend
-npm start
-```
-
-The backend will start on port 3001 and initialize the UCI engine.
-
-**Terminal 2 - Start Frontend**
-```bash
-cd /home/micha/dev/chess_gui/frontend
 PORT=3000 npm start
 ```
 
-The frontend will start on port 3000.
+Open http://localhost:3000.
 
-**Access the application**: http://localhost:3000
+### Configuration
 
-## 📡 API Endpoints
+`backend/.env`
 
-### Health & Status
-- `GET /health` - Server health check
-- `GET /api/analysis/status` - Engine status
-
-### Analysis
-- `POST /api/analysis` - Analyze a position
-  ```json
-  {
-    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    "depth": 15,
-    "movetime": 5000
-  }
-  ```
-  Returns:
-  ```json
-  {
-    "fen": "...",
-    "depth": 15,
-    "bestmove": "e2e4",
-    "evaluation": 0.35,
-    "mate": null,
-    "pv": ["e2e4", "c7c5", ...],
-    "nodes": 1234567,
-    "nps": 32100
-  }
-  ```
-
-### Games
-- `GET /api/games/:username` - Get user's games
-- `GET /api/games/:username/recent?limit=10` - Get recent games
-- `POST /api/games/parse` - Parse PGN to moves and positions
-
-## 🏗️ Project Structure
-
-```
-chess_gui/
-├── backend/
-│   ├── src/
-│   │   ├── engine/
-│   │   │   ├── uci-wrapper.ts      # Spawns and manages UCI engine
-│   │   │   └── engine-service.ts   # Analysis interface layer
-│   │   ├── chess-com/
-│   │   │   ├── api-client.ts       # Chess.com API with caching
-│   │   │   └── game-parser.ts      # PGN to moves conversion
-│   │   ├── routes/
-│   │   │   ├── analysis.ts         # Analysis endpoints
-│   │   │   └── games.ts            # Game endpoints
-│   │   └── server.ts               # Express app setup
-│   ├── dist/                       # Compiled JavaScript
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Chessboard.tsx      # Interactive board
-│   │   │   ├── Analysis.tsx        # Engine analysis display
-│   │   │   └── GameViewer.tsx      # Game replay viewer
-│   │   ├── services/
-│   │   │   └── api.ts              # Backend API client
-│   │   ├── styles/                 # CSS for all components
-│   │   ├── App.tsx                 # Main app component
-│   │   └── index.tsx               # React entry point
-│   ├── public/
-│   │   └── index.html
-│   ├── package.json
-│   └── tsconfig.json
-└── chess_solver/                   # C++ engine (separate repo)
-    ├── src/
-    │   ├── bitboard.h/cpp          # Board representation
-    │   ├── position.h/cpp          # Game state & move gen
-    │   ├── move.h/cpp              # Move encoding
-    │   ├── evaluation.h/cpp        # Position evaluation
-    │   ├── search.h/cpp            # Alpha-beta search
-    │   ├── uci.h/cpp               # UCI protocol
-    │   └── main.cpp
-    ├── tests/
-    │   ├── perft.cpp               # Perft tests
-    │   └── benchmark.cpp           # Performance benchmarks
-    ├── build/
-    │   └── chess_engine            # Compiled binary
-    ├── CMakeLists.txt
-    └── Makefile
-```
-
-## 🔧 Configuration
-
-### Backend (.env)
 ```env
 NODE_ENV=development
 PORT=3001
@@ -174,117 +108,99 @@ ENGINE_PATH=/home/micha/dev/chess_solver/build/chess_engine
 CHESS_COM_API_BASE=https://api.chess.com/pub
 ```
 
-### Frontend (.env)
+`frontend/.env`
+
 ```env
 REACT_APP_API_URL=http://localhost:3001/api
 ```
 
-## 📊 Performance
+Note that `frontend/src/services/api.ts` currently defaults to `http://localhost:3001/api` in the constructor. If you deploy to another host, pass the base URL or update that default.
 
-- **Engine**: 33.9k+ moves/sec, 50KB binary
-- **Backend**: < 100ms analysis at depth 15
-- **Frontend**: React with real-time updates
-- **API**: < 50ms response time
+---
 
-## 🎮 Usage
+## Tabs
 
-1. **View Interactive Board**
-   - Open http://localhost:3000
-   - Board shows current position
-   - Adjust engine depth (1-20)
+### Board
 
-2. **Analyze Positions**
-   - Input FEN in the position field
-   - Engine analyzes in real-time
-   - View best move and evaluation
+Click a piece to highlight its legal destinations, click a destination to move. R resets, F flips the view. The FEN field is editable and reloads the position on every keystroke. The sidebar holds the depth slider (1 to 20) and the live analysis: eval bar, best move in SAN, principal variation, node count, and nodes per second.
 
-3. **Fetch Chess.com Games**
-   - Enter Chess.com username
-   - Browse recent games
-   - Click to view and replay moves
+### Games
 
-4. **Engine Analysis**
-   - Real-time evaluation
-   - Principal variation (best moves)
-   - Node count and search speed (NPS)
+Enter a Chess.com username to list recent games as cards (players, result, time control, date). Open one and step through it with the arrow keys, `Home` and `End`, or by clicking a move. The board follows the move index.
 
-## 🐳 Deployment (Optional)
+### Play
 
-Docker support (Dockerfile not included - can be added):
-- Backend on 3001
-- Frontend on 3000
-- UCI engine bundled
+Setup picks your color (white, black, or random), engine depth, and a time control (3+0, 5+3, 10+0, or untimed). During the game the engine replies through the same analysis endpoint, using `bestmove` as its move. Takeback undoes your move plus the engine's reply. Clocks tick for the side to move and add the increment on each move.
 
-## 🧪 Testing
+Keyboard shortcuts are global and scoped per tab: `←` `→` step moves, `Home` `End` jump to the start and end, `F` flips the board, `R` resets, `T` takes back.
 
-### Backend Tests
+---
+
+## API
+
+| Method | Path | Body or query | Returns |
+|---|---|---|---|
+| GET | `/health` | none | `{ status: "ok", timestamp }` |
+| GET | `/api/analysis/status` | none | `{ ready, version }` |
+| POST | `/api/analysis` | `{ fen, depth?, movetime? }` | `{ fen, depth, bestmove, evaluation, mate, pv, nodes, nps }` |
+| GET | `/api/games/:username` | none | Chess.com player profile |
+| GET | `/api/games/:username/recent` | `?limit=10` (max 50) | Recent games, each with a `parsed` field |
+| POST | `/api/games/parse` | `{ pgn }` | `{ event, white, black, result, moves, positions }` |
+
 ```bash
-cd backend
-npm run test
+curl -s localhost:3001/api/analysis \
+  -H 'content-type: application/json' \
+  -d '{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","depth":15}'
 ```
 
-### Frontend Tests
+`evaluation` is centipawns from White's point of view and is `null` when the engine reports a mate score, which arrives in `mate`. `bestmove` comes back in UCI form (`e2e4`, `e7e8q`); the front end converts to SAN.
+
+---
+
+## Testing
+
+Backend uses Jest with ts-jest. Frontend uses react-scripts' Jest plus React Testing Library.
+
 ```bash
-cd frontend
-npm run test
+cd backend && npm test
+cd frontend && npm test
 ```
 
-### Integration Tests
-```bash
-# Verify both servers running
-curl http://localhost:3001/health
-curl http://localhost:3000
+72 tests in 12 files at the time of writing: game parser (7), `useChessGame` (17), `useKeyboardNav` (6), `useTheme` (5), EvalBar (7), Chessboard (6), MoveList (4), GameViewer (4), GameCard (4), Analysis (4), PlayBoard (5), and the Board tab integration test (3). The counts come from reading the suites; the badge above does not mean the suite was run in CI, because there is no CI config in this repo yet.
+
+---
+
+## Project layout
+
+```
+backend/src/
+  engine/uci-wrapper.ts        spawn the binary, parse stdout, emit info and bestmove
+  engine/engine-service.ts     analysis API over the wrapper, singleton instance
+  chess-com/api-client.ts      Chess.com calls with a response cache
+  chess-com/game-parser.ts     PGN to SAN moves plus one FEN per half-move
+  routes/analysis.ts           POST /api/analysis, GET /api/analysis/status
+  routes/games.ts              player, recent games, PGN parse
+  server.ts                    Express app, engine init, graceful shutdown
+
+frontend/src/
+  hooks/useChessGame.ts        chess.js wrapper: fen, history, positions, legalMoves, takeback
+  hooks/useTheme.ts            dark/light, persisted to localStorage
+  hooks/useKeyboardNav.ts      global shortcuts, per-tab enabling
+  components/Chessboard.tsx    pure display: fen, selection, legal squares, last move, flipped
+  components/Analysis.tsx      eval bar, SAN best move, PV, nps
+  components/GameViewer.tsx    game list and replay
+  components/PlayBoard.tsx     setup screen, clocks, engine replies, takeback
+  styles/theme.css             CSS custom properties for both themes
 ```
 
-## 📝 Development
+Design notes and the implementation plan that produced the current front end live in `docs/superpowers/specs/` and `docs/superpowers/plans/`.
 
-### Adding New Features
+---
 
-**Backend**
-```typescript
-// Add new API endpoint in src/routes/
-router.post('/new-endpoint', async (req, res) => {
-  // Handle request
-});
-```
+## Deployment
 
-**Frontend**
-```typescript
-// Create new component in src/components/
-export const NewComponent: React.FC = () => {
-  return <div>{/* JSX */}</div>;
-};
-```
+`DEPLOYMENT.md` has Dockerfiles for both services, a `docker-compose.yml`, nginx configs, and notes for Heroku and EC2. The shape is always the same: bake the engine binary into the backend image, set `ENGINE_PATH` to that path, serve the frontend build from nginx, and proxy `/api` to the backend.
 
-## 🐛 Troubleshooting
+## License
 
-### Engine not found
-- Verify `ENGINE_PATH` in backend `.env`
-- Check chess_engine binary exists at path
-- Run `ls -la /home/micha/dev/chess_solver/build/`
-
-### Frontend won't compile
-- Clear node_modules: `rm -rf node_modules package-lock.json`
-- Reinstall: `npm install`
-- Check TypeScript version: `npm ls typescript`
-
-### API calls failing
-- Verify backend is running: `curl http://localhost:3001/health`
-- Check CORS configuration
-- Verify `REACT_APP_API_URL` in frontend `.env`
-
-## 📚 References
-
-- [UCI Protocol](http://wbec-ridderkerk.nl/html/UCIProtocol.html)
-- [Chess.com API](https://www.chess.com/news/view/chess-com-public-data-api)
-- [React Docs](https://react.dev)
-- [Express.js Docs](https://expressjs.com)
-
-## 📄 License
-
-MIT
-
-## 👤 Authors
-
-- Chess Engine: Copilot
-- GUI: Copilot
+MIT.
